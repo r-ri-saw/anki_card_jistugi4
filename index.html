@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>実技４科 暗記カード</title>
+
+  <!-- PWA / Apple -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FF8C1E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="実技４科">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- SheetJS（Excel読み込み用） -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- ===== ホーム画面 ===== -->
+<div id="screen-home" class="screen">
+  <header class="app-header">
+    <h1>🎓 実技４科 暗記カード</h1>
+    <div class="subtitle">音楽・美術・保健体育・技術家庭</div>
+  </header>
+  <main class="screen-body">
+    <div class="home-actions">
+      <button id="btn-update-data">🔄 問題データ更新</button>
+    </div>
+    <div class="section-title">科目を選んで学習する</div>
+    <div id="subject-cards"></div>
+  </main>
+</div>
+
+<!-- ===== 科目選択画面 ===== -->
+<div id="screen-subject" class="screen">
+  <header class="app-header">
+    <div class="header-row">
+      <button class="btn-icon" id="btn-back-home" aria-label="ホームに戻る">←</button>
+      <h1 id="subject-title">科目</h1>
+    </div>
+  </header>
+  <main class="screen-body">
+
+    <!-- 学習モード -->
+    <div class="section-title">学習モード</div>
+    <div class="mode-buttons">
+      <button class="start-mode-btn btn-review" id="btn-mode-review" disabled>
+        <span class="mode-icon">📅</span>
+        <span class="mode-label">今日の復習</span>
+      </button>
+      <button class="start-mode-btn btn-weak" id="btn-mode-weak" disabled>
+        <span class="mode-icon">💪</span>
+        <span class="mode-label">苦手問題</span>
+      </button>
+      <button class="start-mode-btn btn-random" id="btn-mode-random" disabled>
+        <span class="mode-icon">🎲</span>
+        <span class="mode-label">ランダム（最大20問）</span>
+      </button>
+    </div>
+
+    <!-- 単元フィルター -->
+    <div class="unit-filter-section">
+      <div class="filter-title">📂 単元を選ぶ（必須）</div>
+      <div class="filter-actions">
+        <button class="btn-filter-action" id="btn-select-all">全選択</button>
+        <button class="btn-filter-action" id="btn-deselect">解除</button>
+      </div>
+      <div id="unit-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== 学習画面 ===== -->
+<div id="screen-study" class="screen">
+  <header class="app-header">
+    <div class="header-row">
+      <button class="btn-icon" id="btn-back-subject" aria-label="科目画面に戻る">←</button>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:1rem;font-weight:800">学習中</span>
+          <span id="study-progress" style="font-size:0.85rem;opacity:0.9">1 / 10</span>
+        </div>
+        <div class="study-progress-bar">
+          <div id="progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="screen-body">
+    <div id="card-subject" class="card-subject-label"></div>
+
+    <div class="flash-card">
+      <div id="card-question" class="card-question"></div>
+      <div id="answer-wrap">
+        <div class="answer-label">▼ 答え</div>
+        <div id="card-answer"></div>
+      </div>
+    </div>
+
+    <button id="btn-reveal">答えを見る 👁</button>
+
+    <div id="answer-buttons">
+      <button class="answer-btn" id="btn-wrong">
+        <span class="btn-emoji">😵</span>
+        <span>わからない</span>
+        <span class="btn-sub">即日再出題</span>
+      </button>
+      <button class="answer-btn" id="btn-unsure">
+        <span class="btn-emoji">🤔</span>
+        <span>もう少し</span>
+        <span class="btn-sub">翌日</span>
+      </button>
+      <button class="answer-btn" id="btn-correct">
+        <span class="btn-emoji">✅</span>
+        <span>覚えた</span>
+        <span class="btn-sub">間隔を延ばす</span>
+      </button>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 結果画面 ===== -->
+<div id="screen-result" class="screen">
+  <header class="app-header">
+    <h1>🎉 学習完了！</h1>
+  </header>
+  <main class="screen-body">
+    <div class="result-hero">
+      <div class="result-emoji">🏆</div>
+      <div class="result-title">お疲れさまでした！</div>
+      <div class="result-sub">
+        <span id="result-subject"></span><br>
+        <strong id="result-total"></strong>問 学習しました
+      </div>
+    </div>
+  </main>
+  <div class="result-actions">
+    <button class="btn-result btn-result-primary" id="btn-result-back-subject">
+      📚 この科目でもう一度
+    </button>
+    <button class="btn-result btn-result-secondary" id="btn-result-back-home">
+      🏠 ホームに戻る
+    </button>
+  </div>
+</div>
+
+<!-- ===== ローディングオーバーレイ ===== -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+</div>
+
+<!-- ===== トースト ===== -->
+<div id="toast"></div>
+
+<!-- ===== 確認モーダル ===== -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <div id="modal-msg"></div>
+    <div class="modal-actions">
+      <button id="modal-cancel">キャンセル</button>
+      <button id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
