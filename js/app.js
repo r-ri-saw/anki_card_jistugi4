@@ -20,6 +20,22 @@ let session = new Session();
 let currentSubject = null;
 let selectedUnits = [];
 
+// ===== 単元選択の永続化（localStorage） =====
+function unitStorageKey(subject) {
+  return `jitsugi_units_${subject}`;
+}
+function saveUnitSelection(subject, units) {
+  try {
+    localStorage.setItem(unitStorageKey(subject), JSON.stringify(units));
+  } catch (_) {}
+}
+function loadUnitSelection(subject) {
+  try {
+    const raw = localStorage.getItem(unitStorageKey(subject));
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+
 // ===== 起動時処理 =====
 async function init() {
   // Service Worker 登録
@@ -127,17 +143,23 @@ async function openSubject(subject) {
   const unitList = document.getElementById('unit-list');
   unitList.innerHTML = '';
 
+  // 前回の選択を復元（存在するユニットのみ有効）
+  const savedUnits = loadUnitSelection(subject);
+  const savedSet = savedUnits ? new Set(savedUnits) : null;
+
   for (const unit of units) {
     const label = document.createElement('label');
     label.className = 'unit-checkbox';
+    // 保存済みがあればそれを復元、なければ全チェックなし（仕様通りデフォルト選択なし）
+    const checked = savedSet ? savedSet.has(unit) : false;
     label.innerHTML = `
-      <input type="checkbox" value="${escHtml(unit)}" class="unit-cb">
+      <input type="checkbox" value="${escHtml(unit)}" class="unit-cb"${checked ? ' checked' : ''}>
       <span>${escHtml(unit)}</span>
     `;
     unitList.appendChild(label);
   }
 
-  // チェック変更時に学習開始ボタン更新
+  // チェック変更時に学習開始ボタン更新 & 選択を保存
   unitList.addEventListener('change', updateStartButtons);
   updateStartButtons();
 
@@ -152,6 +174,7 @@ function updateStartButtons() {
   const units = getCheckedUnits();
   const disabled = units.length === 0;
   document.querySelectorAll('.start-mode-btn').forEach(b => b.disabled = disabled);
+  if (currentSubject) saveUnitSelection(currentSubject, units);
 }
 
 // ===== 学習開始 =====
